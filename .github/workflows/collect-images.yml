@@ -1,18 +1,17 @@
-name: Collect Wild Castle training images
+name: Collect Wild Castle candidate images
 
 on:
-  push:
-    paths:
-      - "tools/collect_wild_castle_images.py"
-      - ".github/workflows/collect-images.yml"
   workflow_dispatch:
     inputs:
+      enable_unreviewed:
+        description: Allow broad, unreviewed candidate scraping (not recommended)
+        required: true
+        type: boolean
+        default: false
       max_images:
-        description: Maximum new images to collect
+        description: Maximum new candidate images
         required: false
-        default: "60"
-  schedule:
-    - cron: "17 4 1 * *"
+        default: "20"
 
 permissions:
   contents: write
@@ -26,19 +25,22 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install image validation dependency
+        if: inputs.enable_unreviewed
         run: python -m pip install --disable-pip-version-check Pillow
-      - name: Collect screenshots from public listing pages
+      - name: Collect unreviewed candidates only when explicitly enabled
         env:
-          MAX_IMAGES: ${{ inputs.max_images || '60' }}
+          MAX_IMAGES: ${{ inputs.max_images || '20' }}
+          ENABLE_UNREVIEWED_COLLECTION: ${{ inputs.enable_unreviewed && '1' || '0' }}
         run: python tools/collect_wild_castle_images.py
-      - name: Commit new dataset files
+      - name: Commit new candidate files
+        if: inputs.enable_unreviewed
         run: |
           if [ -n "$(git status --porcelain training_data)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add training_data
-            git commit -m "Collect Wild Castle screenshot dataset"
+            git commit -m "Collect unreviewed Wild Castle image candidates"
             git push
           else
-            echo "No new images found."
+            echo "No new candidate images found."
           fi
