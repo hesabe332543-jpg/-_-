@@ -115,6 +115,7 @@ class WildCastleVisionReport {
   GameObservation toObservation({
     int wave = 0,
     Set<String> readySkillIds = const <String>{},
+    bool skillReadinessKnown = false,
   }) {
     final safeEnemies = isLikelyGameScreen
         ? enemies.asMap().entries
@@ -125,10 +126,13 @@ class WildCastleVisionReport {
     return GameObservation(
       wave: wave,
       enemies: safeEnemies,
+      enemyCountKnown: isLikelyGameScreen && safeEnemies.isNotEmpty,
+      waveKnown: false,
       castleHpRatio: 0,
       castleHpKnown: false,
       manaRatio: 0,
       manaKnown: false,
+      skillReadinessKnown: skillReadinessKnown,
       readySkillIds: readySkillIds,
     );
   }
