@@ -174,6 +174,12 @@ class QLearningAgent {
       if (!ready || observation.enemies.isEmpty) return -0.75;
 
       var prior = observation.enemies.length >= 3 ? 0.30 : 0.05;
+      if (observation.enemies.length >= 3 && action.tags.contains('area')) {
+        prior += 0.35;
+      }
+      if (observation.hasBoss && action.tags.contains('boss')) {
+        prior += 0.40;
+      }
       if (observation.hasUrgentEnemy || observation.castleHpRatio < 0.35) {
         prior += 0.20;
       }
