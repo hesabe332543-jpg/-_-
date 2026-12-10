@@ -35,20 +35,30 @@ class WildCastleBrain {
   WildCastleScreenshotDecision decideFromScreenshot(
     Uint8List screenshotBytes, {
     List<CandidateAction> availableActions = const <CandidateAction>[],
+    Set<String> readySkillIds = const <String>{},
     bool explore = true,
   }) {
     final report = vision.analyze(screenshotBytes);
-    final observation = report.toObservation();
-    final candidates = availableActions.isEmpty
-        ? const <CandidateAction>[safeWaitAction]
-        : availableActions;
+    final observation = report.toObservation(
+      readySkillIds: readySkillIds,
+    );
+    final candidates = availableActions
+        .where((action) =>
+            action.kind != ActionKind.useSkill ||
+            (action.skillId != null &&
+                readySkillIds.contains(action.skillId)))
+        .toList();
 
-    // Never execute a learned combat skill on a screen that failed the HUD
-    // checks. A controller can inspect the report and retry the capture.
-    final action = report.isLikelyGameScreen
+    final safeCandidates = candidates.isEmpty
+        ? const <CandidateAction>[safeWaitAction]
+        : candidates;
+
+    // Only make a combat decision when an enemy health-bar candidate is
+    // visible. Skill actions also require an explicit ready-skill signal.
+    final action = report.battleLikely
         ? engine.chooseAction(
             observation,
-            candidates,
+            safeCandidates,
             explore: explore,
           )
         : safeWaitAction;
@@ -68,6 +78,8 @@ class WildCastleBrain {
     required Uint8List afterScreenshot,
     required List<CandidateAction> nextAvailableActions,
     required bool terminal,
+    Set<String> beforeReadySkillIds = const <String>{},
+    Set<String> afterReadySkillIds = const <String>{},
   }) async {
     final beforeReport = vision.analyze(beforeScreenshot);
     final afterReport = vision.analyze(afterScreenshot);
@@ -81,10 +93,14 @@ class WildCastleBrain {
 
     return engine.learnAndSaveFromStep(
       directoryPath: saveDirectory,
-      before: beforeReport.toObservation(),
+      before: beforeReport.toObservation(
+        readySkillIds: beforeReadySkillIds,
+      ),
       action: action,
       feedback: measuredFeedback,
-      after: afterReport.toObservation(),
+      after: afterReport.toObservation(
+        readySkillIds: afterReadySkillIds,
+      ),
       nextActions: nextAvailableActions,
       terminal: terminal,
     );
