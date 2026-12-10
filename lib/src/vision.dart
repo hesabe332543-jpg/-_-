@@ -1,4 +1,3 @@
-import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
@@ -184,9 +183,6 @@ class WildCastleVision {
 
     final hud = _inspectHud(frame);
     final rawBars = _findRedHealthBars(frame);
-    final scaleX = frame.width / originalWidth;
-    final scaleY = frame.height / originalHeight;
-
     final detections = rawBars.map((bar) {
       final centerY = (bar.top + bar.bottom) / 2 / frame.height;
       final x = (bar.left + bar.right) / 2 / frame.width;
@@ -347,9 +343,12 @@ class WildCastleVision {
           if (py < componentTop) componentTop = py;
           if (py > componentBottom) componentBottom = py;
 
-          _enqueue(index - 1, px > 0, mask, visited, queue, tail);
-          if (px > 0 && mask[index - 1] != 0 && visited[index - 1] == 1) {
-            // tail is updated by the helper's mutable queue state below.
+          if (px > 0) {
+            final next = index - 1;
+            if (mask[next] != 0 && visited[next] == 0) {
+              visited[next] = 1;
+              queue[tail++] = next;
+            }
           }
           if (px + 1 < width) {
             final next = index + 1;
@@ -442,20 +441,7 @@ bool _isEnemyBarRed(double r, double g, double b) =>
     r > 110 && r > g * 1.50 && r > b * 1.25 && g < 150 && b < 150;
 
 int _fraction(double value, int dimension) =>
-    (value * dimension).round().clamp(0, dimension);
-
-void _enqueue(
-  int index,
-  bool inBounds,
-  Uint8List mask,
-  Uint8List visited,
-  Int32List queue,
-  int tail,
-) {
-  if (!inBounds || mask[index] == 0 || visited[index] != 0) return;
-  visited[index] = 1;
-  queue[tail] = index;
-}
+    (value * dimension).round().clamp(0, dimension).toInt();
 
 class _HudMetrics {
   const _HudMetrics({
