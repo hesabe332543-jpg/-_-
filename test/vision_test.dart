@@ -88,6 +88,7 @@ void main() {
       expect(observation.castleHpKnown, isFalse);
       expect(observation.manaKnown, isFalse);
       expect(observation.skillReadinessKnown, isFalse);
+      expect(observation.stateKey, contains('unknown|unknown|unknown'));
       expect(observation.castleHpRatio, 0);
       expect(observation.manaRatio, 0);
     });
