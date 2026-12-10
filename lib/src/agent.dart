@@ -24,6 +24,7 @@ class QLearningAgent {
     int? randomSeed,
   })  : config = config,
         epsilon = config.initialEpsilon,
+        qValues = <String, Map<String, double>>{},
         _random = Random(randomSeed);
 
   QLearningAgent._loaded({
@@ -37,8 +38,7 @@ class QLearningAgent {
   final QLearningConfig config;
   final Random _random;
   double epsilon;
-  final Map<String, Map<String, double>> qValues =
-      <String, Map<String, double>>{};
+  final Map<String, Map<String, double>> qValues;
 
   CandidateAction chooseAction(
     GameObservation observation,
