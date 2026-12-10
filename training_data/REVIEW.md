@@ -27,3 +27,10 @@ This is a spot-check, not a full 60-image audit. Do not assume the remaining fil
 4. Collect real gameplay screenshots across waves and layouts before calibrating or training the vision model.
 
 No model training has been performed by this audit.
+
+## Better source located
+- The official Google Play listing exposes its own gallery with screenshot-labelled items ("Screenshot 1 of 35" through "Screenshot 35 of 35"). The same page also contains a "More by Funovus" section with other games, which explains why a scraper that collects every image URL can mix unrelated titles into this dataset.
+- The collector was narrowed to image elements whose own alt text says "Screenshot", from the official Wild Castle listing only. Its first strict run found 14 screenshot-labelled URLs; all 14 were already present by hash in the existing raw collection, so it added 0 files.
+- A useful visual reference for a real battle screen is the [Wild Castle gameplay screenshot in GamingonPhone's guide](https://gamingonphone.com/guides/wild-castle-tower-defense-td-beginners-guide-and-tips/). It shows a battle lane, enemy health bars, heroes, and the AUTO/speed controls. It is a reference lead, not yet copied into the repository or approved as training data.
+
+The official listing can be checked here: https://play.google.com/store/apps/details?id=com.wildsky.wildcastle
