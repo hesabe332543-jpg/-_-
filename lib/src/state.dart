@@ -125,6 +125,7 @@ class CandidateAction {
     required this.id,
     required this.kind,
     this.skillId,
+    this.tags = const <String>{},
   });
 
   /// Stable action identifier, e.g. "wait" or "skill_lightning".
@@ -132,10 +133,14 @@ class CandidateAction {
   final ActionKind kind;
   final String? skillId;
 
+  /// Optional labels such as "area" or "boss" supplied by the game adapter.
+  final Set<String> tags;
+
   Map<String, Object?> toJson() => {
         'id': id,
         'kind': kind.name,
         'skillId': skillId,
+        'tags': tags.toList()..sort(),
       };
 }
 
