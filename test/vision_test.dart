@@ -83,8 +83,11 @@ void main() {
       );
       final observation = report.toObservation();
 
+      expect(observation.enemyCountKnown, isTrue);
+      expect(observation.waveKnown, isFalse);
       expect(observation.castleHpKnown, isFalse);
       expect(observation.manaKnown, isFalse);
+      expect(observation.skillReadinessKnown, isFalse);
       expect(observation.castleHpRatio, 0);
       expect(observation.manaRatio, 0);
     });
