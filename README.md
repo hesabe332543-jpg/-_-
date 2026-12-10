@@ -35,7 +35,15 @@ final result = brain.decideFromScreenshot(
   screenshotBytes,
   availableActions: const [
     CandidateAction(id: 'wait', kind: ActionKind.wait),
+    CandidateAction(
+      id: 'skill_lightning',
+      kind: ActionKind.useSkill,
+      skillId: 'lightning',
+      tags: {'area'},
+    ),
   ],
+  // Only include skills confirmed ready by a validated game adapter.
+  readySkillIds: const {'lightning'},
   explore: false,
 );
 
@@ -44,7 +52,7 @@ print(result.observation.stateKey);
 print(result.action.id);
 ```
 
-For skill actions, the caller must supply only actions that are actually available. This first vision pass does not yet verify skill cooldowns, so it does not create skill actions automatically.
+For skill actions, the caller must supply both the candidate action and its ID in `readySkillIds`, after a validated cooldown/readiness check. The current screenshot vision does not infer skill readiness, so unknown skills are filtered out and the brain falls back to waiting. It also waits when no enemy-bar candidate is visible.
 
 To learn and save after a measured transition, call `learnFromScreenshotTransition` with before/after screenshots and verified feedback from the game adapter. Rewards should not be assigned to a decision unless the game result can reasonably be attributed to it.
 
