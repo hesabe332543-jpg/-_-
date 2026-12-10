@@ -36,16 +36,19 @@ class WildCastleBrain {
     Uint8List screenshotBytes, {
     List<CandidateAction> availableActions = const <CandidateAction>[],
     Set<String> readySkillIds = const <String>{},
+    bool skillReadinessKnown = false,
     bool explore = true,
   }) {
     final report = vision.analyze(screenshotBytes);
     final observation = report.toObservation(
       readySkillIds: readySkillIds,
+      skillReadinessKnown: skillReadinessKnown,
     );
     final candidates = availableActions
         .where((action) =>
             action.kind != ActionKind.useSkill ||
-            (action.skillId != null &&
+            (skillReadinessKnown &&
+                action.skillId != null &&
                 readySkillIds.contains(action.skillId)))
         .toList();
 
@@ -80,6 +83,7 @@ class WildCastleBrain {
     required bool terminal,
     Set<String> beforeReadySkillIds = const <String>{},
     Set<String> afterReadySkillIds = const <String>{},
+    bool skillReadinessKnown = false,
   }) async {
     final beforeReport = vision.analyze(beforeScreenshot);
     final afterReport = vision.analyze(afterScreenshot);
@@ -95,11 +99,13 @@ class WildCastleBrain {
       directoryPath: saveDirectory,
       before: beforeReport.toObservation(
         readySkillIds: beforeReadySkillIds,
+        skillReadinessKnown: skillReadinessKnown,
       ),
       action: action,
       feedback: measuredFeedback,
       after: afterReport.toObservation(
         readySkillIds: afterReadySkillIds,
+        skillReadinessKnown: skillReadinessKnown,
       ),
       nextActions: nextAvailableActions,
       terminal: terminal,
