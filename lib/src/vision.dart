@@ -18,8 +18,8 @@ class WildCastleVisionConfig {
     this.mpLeft = 0.72,
     this.mpRight = 0.995,
     this.enemyTop = 0.18,
-    this.enemyBottom = 0.66,
-    this.defenseLine = 0.73,
+    this.enemyBottom = 0.56,
+    this.defenseLine = 0.58,
     this.minEnemyBarWidth = 0.018,
     this.maxEnemyBarWidth = 0.18,
     this.maxEnemyBarHeight = 0.012,
@@ -380,8 +380,8 @@ class WildCastleVision {
             boxWidth > maxWidth ||
             boxHeight > maxHeight ||
             boxWidth < boxHeight * 2.0 ||
-            centerX < 0.025 ||
-            centerX > 0.975 ||
+            centerX < 0.08 ||
+            centerX > 0.92 ||
             area < boxWidth * 0.30) {
           continue;
         }
