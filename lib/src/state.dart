@@ -38,6 +38,8 @@ class GameObservation {
     required this.enemies,
     required this.castleHpRatio,
     required this.manaRatio,
+    this.castleHpKnown = true,
+    this.manaKnown = true,
     this.readySkillIds = const <String>{},
   });
 
@@ -45,6 +47,8 @@ class GameObservation {
   final List<EnemySnapshot> enemies;
   final double castleHpRatio;
   final double manaRatio;
+  final bool castleHpKnown;
+  final bool manaKnown;
   final Set<String> readySkillIds;
 
   bool get hasUrgentEnemy =>
@@ -63,17 +67,21 @@ class GameObservation {
                 ? 'group'
                 : 'crowd';
 
-    final castleBand = castleHpRatio < 0.25
-        ? 'critical'
-        : castleHpRatio < 0.60
-            ? 'low'
-            : 'healthy';
+    final castleBand = !castleHpKnown
+        ? 'unknown'
+        : castleHpRatio < 0.25
+            ? 'critical'
+            : castleHpRatio < 0.60
+                ? 'low'
+                : 'healthy';
 
-    final manaBand = manaRatio < 0.15
-        ? 'empty'
-        : manaRatio < 0.55
-            ? 'medium'
-            : 'high';
+    final manaBand = !manaKnown
+        ? 'unknown'
+        : manaRatio < 0.15
+            ? 'empty'
+            : manaRatio < 0.55
+                ? 'medium'
+                : 'high';
 
     final skillBand = readySkillIds.isEmpty
         ? 'zero'
@@ -99,6 +107,8 @@ class GameObservation {
         'enemies': enemies.map((enemy) => enemy.toJson()).toList(),
         'castleHpRatio': castleHpRatio,
         'manaRatio': manaRatio,
+        'castleHpKnown': castleHpKnown,
+        'manaKnown': manaKnown,
         'readySkillIds': readySkillIds.toList()..sort(),
       };
 
@@ -115,6 +125,8 @@ class GameObservation {
           .toList(),
       castleHpRatio: _unit(json['castleHpRatio']),
       manaRatio: _unit(json['manaRatio']),
+      castleHpKnown: json['castleHpKnown'] as bool? ?? true,
+      manaKnown: json['manaKnown'] as bool? ?? true,
       readySkillIds: rawSkills.whereType<String>().toSet(),
     );
   }
