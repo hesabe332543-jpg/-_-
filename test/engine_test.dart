@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:test/test.dart';
 import 'package:wild_ai_engine/wild_ai_engine.dart';
 
@@ -79,6 +81,45 @@ void main() {
 
       expect(updated, closeTo(1.5, 0.0001));
       expect(agent.valueFor('state_a', 'skill_1'), closeTo(1.5, 0.0001));
+    });
+
+    test('learning step can save and restore weights and memory', () async {
+      final directory =
+          await Directory.systemTemp.createTemp('wild-ai-engine-');
+      try {
+        final engine = WildAiEngine(
+          agent: QLearningAgent(randomSeed: 2),
+        );
+        final observation = GameObservation(
+          wave: 1,
+          enemies: const [],
+          castleHpRatio: 1,
+          manaRatio: 1,
+        );
+        const wait = CandidateAction(id: 'wait', kind: ActionKind.wait);
+
+        await engine.learnAndSaveFromStep(
+          directoryPath: directory.path,
+          before: observation,
+          action: wait,
+          feedback: const BattleFeedback(enemyKills: 1),
+          after: observation,
+          nextActions: const [wait],
+          terminal: true,
+        );
+
+        final restored = await WildAiEngine.loadFromDirectory(
+          directory.path,
+          randomSeed: 2,
+        );
+        expect(restored.memory.totalTransitions, 1);
+        expect(
+          restored.agent.valueFor(observation.stateKey, 'wait'),
+          greaterThan(0),
+        );
+      } finally {
+        await directory.delete(recursive: true);
+      }
     });
 
     test('weights can be serialized and restored', () {
