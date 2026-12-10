@@ -38,8 +38,11 @@ class GameObservation {
     required this.enemies,
     required this.castleHpRatio,
     required this.manaRatio,
+    this.enemyCountKnown = true,
+    this.waveKnown = true,
     this.castleHpKnown = true,
     this.manaKnown = true,
+    this.skillReadinessKnown = true,
     this.readySkillIds = const <String>{},
   });
 
@@ -47,8 +50,11 @@ class GameObservation {
   final List<EnemySnapshot> enemies;
   final double castleHpRatio;
   final double manaRatio;
+  final bool enemyCountKnown;
+  final bool waveKnown;
   final bool castleHpKnown;
   final bool manaKnown;
+  final bool skillReadinessKnown;
   final Set<String> readySkillIds;
 
   bool get hasUrgentEnemy =>
@@ -59,13 +65,15 @@ class GameObservation {
   /// A compact, repeatable state representation for the Q-table.
   String get stateKey {
     final count = enemies.length;
-    final enemyBand = count == 0
-        ? 'none'
-        : count < 3
-            ? 'few'
-            : count < 6
-                ? 'group'
-                : 'crowd';
+    final enemyBand = !enemyCountKnown
+        ? 'unknown'
+        : count == 0
+            ? 'none'
+            : count < 3
+                ? 'few'
+                : count < 6
+                    ? 'group'
+                    : 'crowd';
 
     final castleBand = !castleHpKnown
         ? 'unknown'
@@ -83,13 +91,21 @@ class GameObservation {
                 ? 'medium'
                 : 'high';
 
-    final skillBand = readySkillIds.isEmpty
-        ? 'zero'
-        : readySkillIds.length == 1
-            ? 'one'
-            : 'many';
+    final skillBand = !skillReadinessKnown
+        ? 'unknown'
+        : readySkillIds.isEmpty
+            ? 'zero'
+            : readySkillIds.length == 1
+                ? 'one'
+                : 'many';
 
-    final waveBand = wave < 5 ? 'early' : wave < 20 ? 'mid' : 'late';
+    final waveBand = !waveKnown
+        ? 'unknown'
+        : wave < 5
+            ? 'early'
+            : wave < 20
+                ? 'mid'
+                : 'late';
 
     return [
       waveBand,
@@ -107,8 +123,11 @@ class GameObservation {
         'enemies': enemies.map((enemy) => enemy.toJson()).toList(),
         'castleHpRatio': castleHpRatio,
         'manaRatio': manaRatio,
+        'enemyCountKnown': enemyCountKnown,
+        'waveKnown': waveKnown,
         'castleHpKnown': castleHpKnown,
         'manaKnown': manaKnown,
+        'skillReadinessKnown': skillReadinessKnown,
         'readySkillIds': readySkillIds.toList()..sort(),
       };
 
@@ -125,8 +144,11 @@ class GameObservation {
           .toList(),
       castleHpRatio: _unit(json['castleHpRatio']),
       manaRatio: _unit(json['manaRatio']),
+      enemyCountKnown: json['enemyCountKnown'] as bool? ?? true,
+      waveKnown: json['waveKnown'] as bool? ?? true,
       castleHpKnown: json['castleHpKnown'] as bool? ?? true,
       manaKnown: json['manaKnown'] as bool? ?? true,
+      skillReadinessKnown: json['skillReadinessKnown'] as bool? ?? true,
       readySkillIds: rawSkills.whereType<String>().toSet(),
     );
   }
