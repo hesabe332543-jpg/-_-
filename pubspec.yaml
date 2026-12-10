@@ -3,6 +3,9 @@ description: A small self-learning decision engine for Wild Castle TD.
 version: 0.1.0
 publish_to: "none"
 
+dependencies:
+  image: ^4.13.1
+
 environment:
   sdk: ">=3.3.0 <4.0.0"
 
