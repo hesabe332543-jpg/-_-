@@ -1,0 +1,145 @@
+enum ActionKind { wait, useSkill, other }
+
+class EnemySnapshot {
+  const EnemySnapshot({
+    required this.id,
+    required this.distanceToCastle,
+    this.healthRatio = 1.0,
+    this.isBoss = false,
+  });
+
+  final String id;
+
+  /// 0 means at the castle; 1 means far away.
+  final double distanceToCastle;
+  final double healthRatio;
+  final bool isBoss;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'distanceToCastle': distanceToCastle,
+        'healthRatio': healthRatio,
+        'isBoss': isBoss,
+      };
+
+  factory EnemySnapshot.fromJson(Map<String, Object?> json) {
+    return EnemySnapshot(
+      id: json['id'] as String? ?? 'unknown',
+      distanceToCastle: _unit(json['distanceToCastle']),
+      healthRatio: _unit(json['healthRatio']),
+      isBoss: json['isBoss'] as bool? ?? false,
+    );
+  }
+}
+
+class GameObservation {
+  const GameObservation({
+    required this.wave,
+    required this.enemies,
+    required this.castleHpRatio,
+    required this.manaRatio,
+    this.readySkillIds = const <String>{},
+  });
+
+  final int wave;
+  final List<EnemySnapshot> enemies;
+  final double castleHpRatio;
+  final double manaRatio;
+  final Set<String> readySkillIds;
+
+  bool get hasUrgentEnemy =>
+      enemies.any((enemy) => enemy.distanceToCastle <= 0.18);
+
+  bool get hasBoss => enemies.any((enemy) => enemy.isBoss);
+
+  /// A compact, repeatable state representation for the Q-table.
+  String get stateKey {
+    final count = enemies.length;
+    final enemyBand = count == 0
+        ? 'none'
+        : count < 3
+            ? 'few'
+            : count < 6
+                ? 'group'
+                : 'crowd';
+
+    final castleBand = castleHpRatio < 0.25
+        ? 'critical'
+        : castleHpRatio < 0.60
+            ? 'low'
+            : 'healthy';
+
+    final manaBand = manaRatio < 0.15
+        ? 'empty'
+        : manaRatio < 0.55
+            ? 'medium'
+            : 'high';
+
+    final skillBand = readySkillIds.isEmpty
+        ? 'zero'
+        : readySkillIds.length == 1
+            ? 'one'
+            : 'many';
+
+    final waveBand = wave < 5 ? 'early' : wave < 20 ? 'mid' : 'late';
+
+    return [
+      waveBand,
+      enemyBand,
+      hasUrgentEnemy ? 'urgent' : 'not_urgent',
+      hasBoss ? 'boss' : 'no_boss',
+      castleBand,
+      manaBand,
+      skillBand,
+    ].join('|');
+  }
+
+  Map<String, Object?> toJson() => {
+        'wave': wave,
+        'enemies': enemies.map((enemy) => enemy.toJson()).toList(),
+        'castleHpRatio': castleHpRatio,
+        'manaRatio': manaRatio,
+        'readySkillIds': readySkillIds.toList()..sort(),
+      };
+
+  factory GameObservation.fromJson(Map<String, Object?> json) {
+    final rawEnemies = json['enemies'] as List? ?? const [];
+    final rawSkills = json['readySkillIds'] as List? ?? const [];
+    return GameObservation(
+      wave: (json['wave'] as num?)?.toInt() ?? 0,
+      enemies: rawEnemies
+          .whereType<Map>()
+          .map((item) => EnemySnapshot.fromJson(
+                Map<String, Object?>.from(item),
+              ))
+          .toList(),
+      castleHpRatio: _unit(json['castleHpRatio']),
+      manaRatio: _unit(json['manaRatio']),
+      readySkillIds: rawSkills.whereType<String>().toSet(),
+    );
+  }
+}
+
+class CandidateAction {
+  const CandidateAction({
+    required this.id,
+    required this.kind,
+    this.skillId,
+  });
+
+  /// Stable action identifier, e.g. "wait" or "skill_lightning".
+  final String id;
+  final ActionKind kind;
+  final String? skillId;
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'kind': kind.name,
+        'skillId': skillId,
+      };
+}
+
+double _unit(Object? value) {
+  final number = value is num ? value.toDouble() : 0.0;
+  return number.clamp(0.0, 1.0).toDouble();
+}
