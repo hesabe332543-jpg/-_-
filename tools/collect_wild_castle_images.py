@@ -25,7 +25,7 @@ def get(url: str) -> bytes:
 
 def extract_images(page: str):
     page = html.unescape(page).replace(r"\u003d", "=").replace(r"\u0026", "&").replace(r"\/", "/")
-    candidates = re.findall(r"""https?://[^"'<>\\s]+""", page)
+    candidates = re.findall(r"""https?://[^"'<>\s]+""", page)
     seen = set()
     for url in candidates:
         url = url.rstrip("),;")
@@ -98,7 +98,7 @@ def main():
                 print(f"[OK] {filename} ({width}x{height})")
             except Exception as exc:
                 print(f"[WARN] image skipped: {exc}")
-    META.write_text("\\n".join(records) + ("\\n" if records else ""), encoding="utf-8")
+    META.write_text("\n".join(records) + ("\n" if records else ""), encoding="utf-8")
     print(f"New images: {downloaded}; total manifest rows: {len(records)}")
     print("Images are unlabeled examples; they still need annotation before supervised training.")
 
