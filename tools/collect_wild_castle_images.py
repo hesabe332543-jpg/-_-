@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Collect publicly displayed Wild Castle screenshots for a reviewable vision dataset."""
+"""Collect candidate images from public Wild Castle listing pages.
+
+IMPORTANT: This broad URL scraper is not sufficiently precise for training.
+It is disabled by default until the candidate source filter is reviewed.
+"""
 from __future__ import annotations
 import hashlib, html, json, os, re, time
 from pathlib import Path
@@ -25,7 +29,7 @@ def get(url: str) -> bytes:
 
 def extract_images(page: str):
     page = html.unescape(page).replace(r"\u003d", "=").replace(r"\u0026", "&").replace(r"\/", "/")
-    candidates = re.findall(r"""https?://[^"'<>\s]+""", page)
+    candidates = re.findall(r"""https?://[^"'< >\s]+""", page)
     seen = set()
     for url in candidates:
         url = url.rstrip("),;")
@@ -39,6 +43,11 @@ def extract_images(page: str):
             yield url
 
 def main():
+    if os.getenv("ENABLE_UNREVIEWED_COLLECTION") != "1":
+        print("[PAUSED] Broad page scraping previously included unrelated apps and promotional art.")
+        print("No files were downloaded or changed. Keep this disabled until source filtering is fixed.")
+        return
+
     OUT.mkdir(parents=True, exist_ok=True)
     known, records = set(), []
     if META.exists():
@@ -100,7 +109,7 @@ def main():
                 print(f"[WARN] image skipped: {exc}")
     META.write_text("\n".join(records) + ("\n" if records else ""), encoding="utf-8")
     print(f"New images: {downloaded}; total manifest rows: {len(records)}")
-    print("Images are unlabeled examples; they still need annotation before supervised training.")
+    print("Images are candidates only; they need human review and annotation before training.")
 
 if __name__ == "__main__":
     main()
