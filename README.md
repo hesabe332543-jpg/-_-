@@ -44,6 +44,7 @@ final result = brain.decideFromScreenshot(
   ],
   // Only include skills confirmed ready by a validated game adapter.
   readySkillIds: const {'lightning'},
+  skillReadinessKnown: true,
   explore: false,
 );
 
