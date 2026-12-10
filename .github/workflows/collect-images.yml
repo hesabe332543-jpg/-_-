@@ -1,27 +1,24 @@
 name: Collect Wild Castle screenshot candidates
 
 on:
-  push:
-    paths:
-      - "tools/collect_wild_castle_images.py"
-      - ".github/workflows/collect-images.yml"
   workflow_dispatch:
     inputs:
       enable_unreviewed:
-        description: Run the screenshot-labelled collector
+        description: Download candidates into needs_review (never auto-approve)
         required: true
         type: boolean
         default: false
       max_images:
-        description: Maximum new screenshot candidates
+        description: Maximum new candidates (1-20)
         required: false
-        default: "35"
+        default: "12"
 
 permissions:
   contents: write
 
 jobs:
   collect:
+    if: inputs.enable_unreviewed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,20 +27,19 @@ jobs:
           python-version: "3.12"
       - name: Install image validation dependency
         run: python -m pip install --disable-pip-version-check Pillow
-      - name: Collect official screenshot-labelled images
+      - name: Collect candidates for review only
         env:
-          MAX_IMAGES: ${{ inputs.max_images || '35' }}
-          ENABLE_UNREVIEWED_COLLECTION: ${{ (github.event_name == 'push' || inputs.enable_unreviewed) && '1' || '0' }}
+          MAX_IMAGES: ${{ inputs.max_images || '12' }}
+          ENABLE_UNREVIEWED_COLLECTION: "1"
         run: python tools/collect_wild_castle_images.py
-      - name: Commit new candidate files
-        if: github.event_name == 'push' || inputs.enable_unreviewed
+      - name: Commit review candidates
         run: |
           if [ -n "$(git status --porcelain training_data)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add training_data
-            git commit -m "Collect official Wild Castle screenshot candidates"
+            git commit -m "Collect Wild Castle images for manual review"
             git push
           else
-            echo "No new screenshot candidates found."
+            echo "No new candidates found."
           fi
