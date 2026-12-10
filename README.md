@@ -1,57 +1,84 @@
 # Wild AI Engine
 
-A small, standalone decision and learning engine for **Wild Castle TD**.
+A small, offline-first decision and visual-observation engine for **Wild Castle TD**.
 
-> This repository contains the engine only. It does not contain an Android app, screen-capture service, accessibility controller, or game automation code.
+> This repository contains the engine only. It does not contain an Android app, screen-capture service, accessibility controller, or touch automation.
 
-## First version
+## Current modules
 
-- Pure Dart core with no runtime package dependencies.
-- Converts structured battle observations into compact state keys.
-- Chooses among actions supplied by a future game adapter.
-- Learns from measured battle outcomes with tabular Q-learning.
-- Stores learned Q-values separately from the experience log.
-- Saves and restores both files so learning survives restarts.
-- Includes a reward calculator, tests, and a small simulation example.
+- **Vision:** decodes screenshot bytes and analyzes a normalized portrait HUD region.
+- **Enemy detection:** finds candidate red horizontal health bars using color segmentation and connected components.
+- **Brain bridge:** passes the visual observation into the decision engine and returns an action ID.
+- **Decision learner:** tabular Q-learning with conservative initial preferences for configured area/boss skills.
+- **Rewards:** positive and negative feedback based on measured battle events.
+- **Persistence:** saves learned weights and bounded experience history.
 
-## Important boundary
+## Important accuracy boundaries
 
-The engine currently receives **structured observations** (enemy count, enemy distance, castle health, mana, available skills). It does not yet recognize these details directly from screenshots. A separate vision adapter must supply them. This separation keeps the decision engine small and lets us later connect a game-specific vision system without rewriting the learner.
+The current screenshot detector is a lightweight computer-vision baseline, not a trained Wild Castle neural model.
 
-The action adapter must also provide valid action IDs and perform the chosen action. This repository only chooses and learns; it does not tap the phone.
+It currently attempts to:
+- verify the red/blue top HUD color pattern,
+- detect thin red health-bar candidates in the central lane,
+- estimate approximate enemy distance from vertical position,
+- pass those candidates into the Q-learning state.
 
-## Files written by the engine
+It does **not yet** reliably identify enemy species, heroes, bosses, exact HP/mana numbers, wave number, skill icons, skill cooldown/readiness, victory or defeat overlays, or exact damage. It deliberately marks castle HP and mana as unknown rather than treating the player HP display as castle health. The engine does not invent those values.
+
+The detector is calibrated against the portrait screenshots supplied during development. Different game resolutions, screen scaling, themes, or battle layouts may require adjusting `WildCastleVisionConfig`. Candidate red bars are detections, not guaranteed enemy identities; real gameplay screenshots are needed to measure precision and recall.
+
+## Vision-to-brain flow
+
+```dart
+final brain = WildCastleBrain();
+final result = brain.decideFromScreenshot(
+  screenshotBytes,
+  availableActions: const [
+    CandidateAction(id: 'wait', kind: ActionKind.wait),
+  ],
+  explore: false,
+);
+
+print(result.vision.visibleEnemyCount);
+print(result.observation.stateKey);
+print(result.action.id);
+```
+
+For skill actions, the caller must supply only actions that are actually available. This first vision pass does not yet verify skill cooldowns, so it does not create skill actions automatically.
+
+To learn and save after a measured transition, call `learnFromScreenshotTransition` with before/after screenshots and verified feedback from the game adapter. Rewards should not be assigned to a decision unless the game result can reasonably be attributed to it.
+
+## Persistence
 
 - `wild_ai_weights.json`: learned Q-values and exploration setting.
-- `wild_ai_memory.json`: compact transition history and counters.
+- `wild_ai_memory.json`: bounded recent transitions and counters.
 
-The memory history is bounded to avoid unending storage growth. Screenshots are not stored by the core.
-
-## Learning
-
-The first learner uses tabular Q-learning. It updates a state/action value using the measured reward and the best available value in the next state. Initial action preferences are small hand-written safety priors, not pretrained neural-network weights. They are only a starting point; experience gradually changes the Q-values.
-
-Reward inputs should come from observed results (kills, damage, castle-health loss, skill hits/misses, wave completion, victory or defeat). Do not penalize an action for a loss unless the adapter can reasonably attribute that loss to the action.
+The caller supplies the application storage directory. Screenshots are analyzed in memory and are not kept in the experience log.
 
 ## External model research
 
-An optional model catalog is kept in `assets/model_catalog.json`. The listed EfficientDet-Lite0 INT8 model is about 4.6 MB and Apache-2.0 licensed, but it was trained on COCO's general object categories, not Wild Castle characters or UI. It is **not bundled or enabled**. A game-specific detector should be trained or adapted from labeled Wild Castle screenshots before we rely on it.
+`assets/model_catalog.json` documents a small optional EfficientDet-Lite0 INT8 model (~4.6 MB, Apache-2.0). That model is trained for generic COCO categories, not Wild Castle characters or UI. It is not downloaded, bundled, or enabled. A game-specific model requires a labeled screenshot dataset and validation first.
 
-## Run tests
+## Tests
 
-Install Dart SDK 3.3 or newer, then:
+Dart SDK 3.3 or newer:
 
 ```sh
 dart pub get
+dart format .
+dart analyze
 dart test
 dart run example/simulate.dart
 ```
 
+GitHub Actions runs format, analyze, and tests on each push.
+
 ## Roadmap
 
-1. Validate the state/reward/learning loop with simulations.
-2. Add a game-specific screenshot-to-observation vision adapter.
-3. Collect small, labeled battle samples and verify detections.
-4. Connect the engine to the existing controller only after the engine is tested.
+1. Collect separate, real battle screenshots from multiple waves and layouts.
+2. Label enemy health bars, defenders, skill slots/readiness, boss markers, and outcomes.
+3. Calibrate and test detection accuracy against those screenshots.
+4. Add more visual signals only when they can be validated.
+5. Connect the tested engine to the separate controller project.
 
-Current status: **foundation only; not yet tested on a live Wild Castle battle.**
+Current status: **visual baseline plus decision bridge; not yet validated for autonomous live gameplay.**
