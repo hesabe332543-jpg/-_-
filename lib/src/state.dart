@@ -107,11 +107,22 @@ class GameObservation {
                 ? 'mid'
                 : 'late';
 
+    final urgentBand = !enemyCountKnown
+        ? 'unknown'
+        : hasUrgentEnemy
+            ? 'urgent'
+            : 'not_urgent';
+    final bossBand = !enemyCountKnown
+        ? 'unknown'
+        : hasBoss
+            ? 'boss'
+            : 'no_boss';
+
     return [
       waveBand,
       enemyBand,
-      hasUrgentEnemy ? 'urgent' : 'not_urgent',
-      hasBoss ? 'boss' : 'no_boss',
+      urgentBand,
+      bossBand,
       castleBand,
       manaBand,
       skillBand,
