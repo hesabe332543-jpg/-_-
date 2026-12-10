@@ -37,6 +37,35 @@ void main() {
       expect(bad.value, lessThan(0));
     });
 
+    test('area skill receives a starting preference against a group', () {
+      final observation = GameObservation(
+        wave: 3,
+        enemies: const [
+          EnemySnapshot(id: 'a', distanceToCastle: 0.6),
+          EnemySnapshot(id: 'b', distanceToCastle: 0.5),
+          EnemySnapshot(id: 'c', distanceToCastle: 0.4),
+        ],
+        castleHpRatio: 1,
+        manaRatio: 0.8,
+        readySkillIds: const {'area_skill'},
+      );
+      final agent = QLearningAgent(randomSeed: 4);
+      const wait = CandidateAction(id: 'wait', kind: ActionKind.wait);
+      const area = CandidateAction(
+        id: 'area',
+        kind: ActionKind.useSkill,
+        skillId: 'area_skill',
+        tags: {'area'},
+      );
+
+      final choice = agent.chooseAction(
+        observation,
+        const [wait, area],
+        explore: false,
+      );
+      expect(choice.id, 'area');
+    });
+
     test('q-learning updates a state/action value', () {
       final agent = QLearningAgent(randomSeed: 7);
       final updated = agent.learn(
