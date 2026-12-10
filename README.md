@@ -53,7 +53,7 @@ print(result.observation.stateKey);
 print(result.action.id);
 ```
 
-For skill actions, the caller must supply both the candidate action and its ID in `readySkillIds`, after a validated cooldown/readiness check. The current screenshot vision does not infer skill readiness, so unknown skills are filtered out and the brain falls back to waiting. It also waits when no enemy-bar candidate is visible.
+For skill actions, the caller must supply the candidate action and its ID in `readySkillIds`, then set `skillReadinessKnown: true` after a validated cooldown/readiness check. The current screenshot vision does not infer skill readiness, so unknown skills are filtered out and the brain falls back to waiting. It also waits when no enemy-bar candidate is visible.
 
 To learn and save after a measured transition, call `learnFromScreenshotTransition` with before/after screenshots and verified feedback from the game adapter. Rewards should not be assigned to a decision unless the game result can reasonably be attributed to it.
 
