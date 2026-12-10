@@ -1,6 +1,10 @@
 name: Collect Wild Castle training images
 
 on:
+  push:
+    paths:
+      - "tools/collect_wild_castle_images.py"
+      - ".github/workflows/collect-images.yml"
   workflow_dispatch:
     inputs:
       max_images:
