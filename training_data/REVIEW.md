@@ -1,19 +1,28 @@
 # Wild Castle image dataset review
 
-## Cleanup performed
-- Removed 36 files that were square/portrait assets or unusually wide banner-like images. Those shapes are not useful as full battle-screen captures for the current vision engine.
-- Kept 24 landscape images with screenshot-like dimensions (mostly 16:9). They are **needs_review**, not accepted training data: dimensions alone cannot prove that an image is a real battle screen.
-- Rejected-file metadata and SHA-256 hashes are retained in `rejected_images.jsonl`; image bytes were removed from the repository.
-- The previous visual spot-check found promotional art and unrelated app/game assets. This was a sample review, not a complete semantic audit of every image.
+## Existing cleanup
+- 24 landscape image files remain in the review manifest.
+- 36 rejected entries are retained as metadata/hashes in `rejected_images.jsonl`; rejected image bytes were removed.
+- The remaining images are not yet approved training data. Their aspect ratio alone does not prove they are real gameplay.
 
-## Improved collector
-- Reads only image elements whose own alt text contains “Screenshot” on the official Wild Castle Google Play listing.
-- Allows only the Google Play image CDN host.
-- Rejects square/portrait images, banners, tiny images, oversized downloads, invalid image data, and duplicate hashes.
-- Limits each manual run to at most 20 new images (default 12; each image at most 2 MB).
-- New downloads go to `training_data/needs_review/` and are labelled `needs_review`.
-- The workflow is manual-dispatch only and disabled by default. It does not run on every push.
-- No image is automatically promoted to accepted training data. A human must verify the actual battle HUD, enemies, heroes/towers, and controls.
+## Collector v3: current and historical sources
+The collector now checks game-specific listing pages from:
+- Official Google Play listing (current screenshots).
+- AppBrain's Wild Castle listing.
+- APKMirror's Wild Castle version archive and discovered version-specific release pages.
+- AppAgg's Wild Castle listing.
+- MWM's Wild Castle listing.
+
+It downloads only images from an explicit image-host allowlist and requires landscape screenshot-like dimensions (at least 480x260, aspect ratio 1.40-1.95). It validates image bytes, rejects duplicates by SHA-256, and records source/version-page provenance when available.
+
+## Safety and bandwidth limits
+- Manual workflow only; disabled by default.
+- Maximum 20 new images per run, default 12.
+- Maximum 2 MB per image.
+- Maximum 10 HTML pages per run.
+- APK files are never downloaded.
+- New candidates go only to `training_data/needs_review/`.
+- Nothing is automatically promoted to accepted training data.
 
 ## Important limitation
-This is a conservative source and image-shape filter, **not a trained visual classifier**. Some promotional landscape art may still pass and must be reviewed. No model training has been performed.
+This is a conservative multi-source collector and geometry filter, not a trained visual classifier. Old listing pages may no longer be available, some pages may block automated access, and some promotional landscape images can still pass. A human must verify actual gameplay HUD, enemies, heroes/towers, and controls before training.
