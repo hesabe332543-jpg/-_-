@@ -65,6 +65,28 @@ class WildAiEngine {
     return result;
   }
 
+  /// Learns from one step and persists both files immediately.
+  Future<RewardResult> learnAndSaveFromStep({
+    required String directoryPath,
+    required GameObservation before,
+    required CandidateAction action,
+    required BattleFeedback feedback,
+    required GameObservation after,
+    required List<CandidateAction> nextActions,
+    required bool terminal,
+  }) async {
+    final result = learnFromStep(
+      before: before,
+      action: action,
+      feedback: feedback,
+      after: after,
+      nextActions: nextActions,
+      terminal: terminal,
+    );
+    await saveToDirectory(directoryPath);
+    return result;
+  }
+
   Future<void> saveToDirectory(String directoryPath) async {
     final directory = Directory(directoryPath);
     await directory.create(recursive: true);
