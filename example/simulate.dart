@@ -7,6 +7,7 @@ Future<void> main() async {
     id: 'skill_lightning',
     kind: ActionKind.useSkill,
     skillId: 'lightning',
+    tags: const {'area'},
   );
 
   final before = GameObservation(
